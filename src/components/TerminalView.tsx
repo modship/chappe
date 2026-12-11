@@ -97,8 +97,16 @@ export function TerminalView(props: Props) {
     let disposed = false;
     let session: TerminalSession | null = null;
 
+    // Links open on ⌘/Ctrl-click only, so a stray click never launches a browser.
+    const openLink = (event: MouseEvent, uri: string) => {
+      if (isMac ? event.metaKey : event.ctrlKey) void openUrl(uri);
+    };
+
     const settings = cb.current.settings;
     const term = new Terminal({
+      // OSC 8 hyperlinks (Claude Code, ls --hyperlink…). xterm's default
+      // handler uses confirm() + window.open(), which do nothing in Tauri.
+      linkHandler: { activate: openLink },
       fontFamily: fontStack(settings.fontFamily),
       fontSize: settings.fontSize,
       lineHeight: settings.lineHeight,
@@ -122,12 +130,8 @@ export function TerminalView(props: Props) {
     term.loadAddon(searchAddon);
     term.loadAddon(new Unicode11Addon());
     term.unicode.activeVersion = "11";
-    // Links open on ⌘/Ctrl-click only, so a stray click never launches a browser.
-    term.loadAddon(
-      new WebLinksAddon((event, uri) => {
-        if (isMac ? event.metaKey : event.ctrlKey) void openUrl(uri);
-      }),
-    );
+    // Plain-text URLs.
+    term.loadAddon(new WebLinksAddon(openLink));
 
     // App shortcuts must not reach the shell; returning false lets the
     // event bubble to the app (or the native menu) untouched.
