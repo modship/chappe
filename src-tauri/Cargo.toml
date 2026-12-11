@@ -1,6 +1,6 @@
 [package]
 name = "chappe"
-version = "0.4.1"
+version = "0.4.2"
 description = "Cross-platform terminal and SSH client"
 authors = ["Modship"]
 edition = "2024"
